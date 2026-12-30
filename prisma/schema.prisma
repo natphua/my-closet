@@ -6,3 +6,108 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum ClothingType {
+  JEANS
+  PANTS
+  SHORTS
+  DRESSES
+  SHIRTS
+  SWEATERS
+  JACKETS
+  OUTERWEAR
+  TANKS
+}
+
+enum Category {
+  FORMALWEAR
+  CASUALWEAR
+  ACTIVEWEAR
+}
+
+enum Location {
+  TAIWAN
+  BOSTON
+  CALIFORNIA
+}
+
+enum ItemStatus {
+  DRAFT
+  READY
+}
+
+model Clothing {
+  id          String        @id @default(cuid())
+  status      ItemStatus    @default(DRAFT)
+  name        String?
+  frontImage  String // Blob pathname, required
+  frontThumb  String
+  backImage   String?
+  backThumb   String?
+  brand       String?
+  size        String?
+  type        ClothingType?
+  category    Category?
+  city        String?
+  country     String?
+  cost        Decimal?      @db.Decimal(10, 2)
+  currency    String        @default("USD")
+  purchasedAt DateTime      @default(now()) @db.Date
+  notes       String?       @db.Text
+  location    Location?
+  createdAt   DateTime      @default(now())
+  outfits     OutfitItem[]
+  capsules    Capsule[]
+}
+
+model Outfit {
+  id        String       @id @default(cuid())
+  name      String
+  favorite  Boolean      @default(false)
+  createdAt DateTime     @default(now())
+  items     OutfitItem[]
+  capsules  Capsule[]
+  tripDays  TripDay[]
+}
+
+model OutfitItem {
+  outfit     Outfit   @relation(fields: [outfitId], references: [id], onDelete: Cascade)
+  outfitId   String
+  clothing   Clothing @relation(fields: [clothingId], references: [id], onDelete: Cascade)
+  clothingId String
+  slot       String // layer | top | bottom | dress
+
+  @@id([outfitId, clothingId])
+}
+
+model Capsule {
+  id      String     @id @default(cuid())
+  name    String
+  items   Clothing[]
+  outfits Outfit[]
+  trips   Trip[]
+}
+
+model Trip {
+  id          String    @id @default(cuid())
+  destination String
+  startsOn    DateTime  @db.Date
+  endsOn      DateTime  @db.Date
+  notes       String?   @db.Text
+  capsule     Capsule?  @relation(fields: [capsuleId], references: [id])
+  capsuleId   String?
+  packed      String[] // clothing ids ticked off
+  days        TripDay[]
+}
+
+model TripDay {
+  id       String   @id @default(cuid())
+  trip     Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  tripId   String
+  date     DateTime @db.Date
+  note     String?
+  outfit   Outfit?  @relation(fields: [outfitId], references: [id], onDelete: SetNull)
+  outfitId String?
+
+  @@unique([tripId, date])
+}
