@@ -5,6 +5,7 @@
   --color-foreground: #141414;
   --color-muted: #6b6b68;
   --color-rule: #e2e2de;
+  --color-danger: #a3271b;
 }
 
 @theme inline {
